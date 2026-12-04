@@ -1542,7 +1542,7 @@
   ::selection { background: var(--brand-100); }
 
   /* ---------- Assessment cycle tabs (Q2: Cycle 1 / Cycle 2) ---------- */
-  .cycle-filter[hidden], .cycle-note[hidden] { display: none; }
+  .cycle-filter[hidden], .focus-filter[hidden], .cycle-note[hidden] { display: none; }
   .cycle-tabs {
     display: inline-flex; height: 30px; border: 1px solid var(--line-strong);
     border-radius: var(--radius-control); overflow: hidden;
@@ -1656,6 +1656,13 @@
             <div class="cycle-tabs" role="tablist" aria-label="Assessment cycle">
               <button type="button" role="tab" data-cycle="1" onclick="setCycle('1')" title="Jul–Aug 2026 · original assessment tool">Cycle 1</button>
               <button type="button" role="tab" data-cycle="2" onclick="setCycle('2')" title="Sep 2026 · new competency-ladder tool (Grade 2)">Cycle 2</button>
+            </div>
+          </div>
+          <div class="month-filter focus-filter" data-quarter="ov-quarter" hidden>
+            <span>Focus Form</span>
+            <div class="cycle-tabs" role="group" aria-label="Include the Eval Q3 Focus Form">
+              <button type="button" data-focus="1" onclick="setFocusForm(true)" title="Count children assessed with the shorter Eval Q3 Focus Form (Nov 2026)">On</button>
+              <button type="button" data-focus="0" onclick="setFocusForm(false)" title="Full Q3 form only">Off</button>
             </div>
           </div>
         </div>
@@ -1822,6 +1829,13 @@
               <button type="button" role="tab" data-cycle="2" onclick="setCycle('2')" title="Sep 2026 · new competency-ladder tool (Grade 2)">Cycle 2</button>
             </div>
           </div>
+          <div class="month-filter focus-filter" data-quarter="s-quarter" hidden>
+            <span>Focus Form</span>
+            <div class="cycle-tabs" role="group" aria-label="Include the Eval Q3 Focus Form">
+              <button type="button" data-focus="1" onclick="setFocusForm(true)" title="Count children assessed with the shorter Eval Q3 Focus Form (Nov 2026)">On</button>
+              <button type="button" data-focus="0" onclick="setFocusForm(false)" title="Full Q3 form only">Off</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="cycle-note" data-quarter="s-quarter" hidden></div>
@@ -1944,6 +1958,13 @@
             <div class="cycle-tabs" role="tablist" aria-label="Assessment cycle">
               <button type="button" role="tab" data-cycle="1" onclick="setCycle('1')" title="Jul–Aug 2026 · original assessment tool">Cycle 1</button>
               <button type="button" role="tab" data-cycle="2" onclick="setCycle('2')" title="Sep 2026 · new competency-ladder tool (Grade 2)">Cycle 2</button>
+            </div>
+          </div>
+          <div class="month-filter focus-filter" data-quarter="st-quarter" hidden>
+            <span>Focus Form</span>
+            <div class="cycle-tabs" role="group" aria-label="Include the Eval Q3 Focus Form">
+              <button type="button" data-focus="1" onclick="setFocusForm(true)" title="Count children assessed with the shorter Eval Q3 Focus Form (Nov 2026)">On</button>
+              <button type="button" data-focus="0" onclick="setFocusForm(false)" title="Full Q3 form only">Off</button>
             </div>
           </div>
         </div>
@@ -2182,6 +2203,13 @@
               <button type="button" role="tab" data-cycle="2" onclick="setCycle('2')" title="Sep 2026 · new competency-ladder tool (Grade 2)">Cycle 2</button>
             </div>
           </div>
+          <div class="month-filter focus-filter" data-quarter="rk-quarter" hidden>
+            <span>Focus Form</span>
+            <div class="cycle-tabs" role="group" aria-label="Include the Eval Q3 Focus Form">
+              <button type="button" data-focus="1" onclick="setFocusForm(true)" title="Count children assessed with the shorter Eval Q3 Focus Form (Nov 2026)">On</button>
+              <button type="button" data-focus="0" onclick="setFocusForm(false)" title="Full Q3 form only">Off</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="cycle-note" data-quarter="rk-quarter" hidden></div>
@@ -2244,6 +2272,7 @@ function resetSelectToDefault_(id) {
 // underlying data changes.
 function switchProgram(program) {
   CURRENT_PROGRAM = program;
+  FOCUS_FORM_ON = true;   // Focus Form starts On in every program's Q3 view
   try { localStorage.setItem('ssp-program', program); } catch (_) {}
   syncProgramToggle_();
 
@@ -2298,9 +2327,17 @@ function isTgView(quarter) { return TG_QUARTERS.includes(quarter) && CURRENT_PRO
 // Views that show per-competency columns instead of the original-tool fields.
 function isCompView(quarter) { return isLadderView(quarter) || isTgView(quarter); }
 
+// Eval Q3 Focus Form (Nov 2026): a shorter Q3 form, 10 competencies. On by
+// default in the Q3 views of RMEAL and Combined; Off asks the backend to
+// leave those children out (focus=0). Never part of the SSP view.
+let FOCUS_FORM_ON = true;
+function focusFormApplies(quarter) { return isTgView(quarter); }
+
 const CYCLE_NOTE_LADDER = '<strong>Q2 Cycle 2 · September 2026.</strong> Schools reassessed with the new competency-ladder tool (Grade 2 only, 15 competencies: 7 Hindi, 8 Maths). NIPUN = Hindi 5 of 7 and Maths 6 of 8 mastered. Not directly comparable with Cycle 1, which used the original tool.';
 const CYCLE_NOTE_ALL = '<strong>All Quarters · most recent results.</strong> Each school counts once per grade, with its most recent assessment (latest quarter and cycle), and those results are added up. Schools assessed with different tools are counted together; per-competency columns show the original tool only.';
 const CYCLE_NOTE_TG = '<strong>Q3 · October 2026 onwards.</strong> Grade 2 assessment with 27 competencies (11 Hindi, 16 Maths), one per task. A competency\'s score is the share of its items answered correctly; tasks the form skipped and items not reached count as not correct. A competency is passed at 75% or more. NIPUN = Hindi 9 of 11 and Maths 12 of 16 passed. Not directly comparable with Q1–Q2, which used other tools.';
+const CYCLE_NOTE_FOCUS_ON = ' <strong>Focus Form included.</strong> Children assessed with the shorter Eval Q3 Focus Form (Nov 2026) are counted on its 10 competencies: Letter Reading and 9 Maths tasks (the other Hindi tasks were not given). Focus Form NIPUN = Letter Reading passed and Maths 7 of 9. A child assessed with both forms counts once, with the later result.';
+const CYCLE_NOTE_FOCUS_OFF = ' <strong>Focus Form excluded:</strong> full Q3 form only.';
 
 // Show the Cycle tabs only for quarters that have more than one cycle.
 function syncCycleUI() {
@@ -2316,8 +2353,30 @@ function syncCycleUI() {
   document.querySelectorAll('.cycle-note').forEach(el => {
     const q = document.getElementById(el.dataset.quarter).value;
     el.hidden = !isCompView(q) && q !== 'all';
-    el.innerHTML = q === 'all' ? CYCLE_NOTE_ALL : isTgView(q) ? CYCLE_NOTE_TG : CYCLE_NOTE_LADDER;
+    el.innerHTML = q === 'all' ? CYCLE_NOTE_ALL
+      : isTgView(q) ? CYCLE_NOTE_TG + (FOCUS_FORM_ON ? CYCLE_NOTE_FOCUS_ON : CYCLE_NOTE_FOCUS_OFF)
+      : CYCLE_NOTE_LADDER;
   });
+  document.querySelectorAll('.focus-filter').forEach(el => {
+    const q = document.getElementById(el.dataset.quarter).value;
+    el.hidden = !focusFormApplies(q);
+    el.querySelectorAll('button').forEach(b => {
+      const on = (b.dataset.focus === '1') === FOCUS_FORM_ON;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+}
+
+// One Focus Form choice for the whole dashboard; reloads the Q3 data.
+function setFocusForm(on) {
+  if (on === FOCUS_FORM_ON) return;
+  FOCUS_FORM_ON = on;
+  syncCycleUI();
+  loadOverviewData();
+  loadSchoolData();
+  loadStudentData();
+  if (RISK_STUDENTS.length || document.getElementById('page-risk').classList.contains('active')) loadRiskData();
 }
 
 // One cycle choice for the whole dashboard (like the program switch).
@@ -2409,6 +2468,8 @@ function setDetailColumns(tableId, codes) {
 // One child's result on one ladder competency.
 function fmtLadderCell(s, code) {
   const v = s.ladder ? s.ladder[code] : null;
+  if (s.form === 'focus' && v == null)
+    return '<span class="lad lad-na" title="Not in the Eval Q3 Focus Form (not counted for this child)">not in form</span>';
   // Q3 Tangerine: show the task score; a tick = passed (75% of items or more).
   if (s.tgScore && s.tgScore[code] != null) {
     const pct = Math.round(s.tgScore[code]) + '%';
@@ -2433,6 +2494,11 @@ function ladderAvgCard(students) {
   const avg = lad.length ? lad.reduce((a, s) => a + (s.masteredCount || 0), 0) / lad.length : null;
   const size = lad.length ? lad[0].scopeSize : 15;
   const tg = lad.length && lad[0].tool === 'tangerine';
+  // Full Q3 form (27) and Focus Form (10) together: show the average share passed.
+  if (lad.some(s => s.scopeSize !== size)) {
+    const share = lad.reduce((a, s) => a + (s.masteredCount || 0) / s.scopeSize, 0) / lad.length * 100;
+    return kpiCard(`${Math.round(share)}%`, 'Avg Competencies Passed', 'share of each child&#39;s form passed', '', CARD_TIPS_TG);
+  }
   return kpiCard(avg == null ? '\u2014' : `${avg.toFixed(1)} <span class="ov-of">/ ${size}</span>`,
     tg ? 'Avg Competencies Passed' : 'Avg Competencies Mastered', 'per child assessed', '', tg ? CARD_TIPS_TG : CARD_TIPS_LADDER);
 }
@@ -2894,6 +2960,7 @@ function fetchDataJsonp(params = {}) {
 const _fetchCache = new Map();
 async function fetchData(params = {}) {
   if (!params.program) params.program = CURRENT_PROGRAM;
+  if (!FOCUS_FORM_ON && params.quarter && focusFormApplies(params.quarter)) params.focus = '0';
   const base = (params.dataset === 'students') ? STUDENT_DATA_URL : SCHOOL_DATA_URL;
   const url = new URL(base);
   Object.entries(params).forEach(([k, v]) => { if (keepParam_(k, v)) url.searchParams.set(k, v); });
