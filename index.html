@@ -3251,12 +3251,15 @@ async function loadStudentData() {
   if (countEl) { countEl.textContent = '…'; countEl.title = ''; }
   try {
     const f = getStudentFilters();
-    const resp = await fetchData({ dataset: 'students', quarter: f.quarter, cycle: cycleFor(f.quarter) });
+    // The month is filtered on the server, before each child is counted once:
+    // a child assessed in October and again in November then keeps the
+    // October record in October (as on the Overview and School pages).
+    const resp = await fetchData({ dataset: 'students', quarter: f.quarter, month: f.month, cycle: cycleFor(f.quarter) });
     if (!resp.ok) throw Object.assign(new Error('API ok=false'), { _diagBody: JSON.stringify(resp) });
     ALL_STUDENTS = Array.isArray(resp.data) ? resp.data : [];
     console.log(`[Student Level] Loaded ${ALL_STUDENTS.length} students`);
     populateStudentBlocks(ALL_STUDENTS);
-    populateMonthSelect('st-month', 'st-quarter', getAvailableMonths(ALL_STUDENTS));
+    if (f.month === 'all') populateMonthSelect('st-month', 'st-quarter', getAvailableMonths(ALL_STUDENTS));
     applyStudentFilters();
   } catch (e) {
     console.error('[Student Level] Fetch failed:', e);
@@ -3545,11 +3548,12 @@ async function loadRiskData() {
   body.innerHTML = '<div class="ov-loading">Loading competency risk ranking…</div>';
   try {
     const f = getRiskFilters();
-    const resp = await fetchData({ dataset: 'students', quarter: f.quarter, cycle: cycleFor(f.quarter) });
+    // Month filtered on the server, before each child is counted once (see loadStudentData).
+    const resp = await fetchData({ dataset: 'students', quarter: f.quarter, month: f.month, cycle: cycleFor(f.quarter) });
     if (!resp.ok) throw Object.assign(new Error('API ok=false'), { _diagBody: JSON.stringify(resp) });
     RISK_STUDENTS = Array.isArray(resp.data) ? resp.data : [];
     populateRiskBlocks(RISK_STUDENTS);
-    populateMonthSelect('rk-month', 'rk-quarter', getAvailableMonths(RISK_STUDENTS));
+    if (f.month === 'all') populateMonthSelect('rk-month', 'rk-quarter', getAvailableMonths(RISK_STUDENTS));
     applyRiskFilters();
   } catch (e) {
     console.error('[Risk] Fetch failed:', e);
@@ -4414,7 +4418,7 @@ window.addEventListener('DOMContentLoaded', () => {
     loadStudentData();
   });
   const stMonth = document.getElementById('st-month');
-  if (stMonth) stMonth.addEventListener('change', applyStudentFilters);
+  if (stMonth) stMonth.addEventListener('change', loadStudentData);
 
   const stToggle = document.getElementById('st-toggle-details');
   if (stToggle) stToggle.addEventListener('click', toggleStudentDetails);
@@ -4475,7 +4479,7 @@ window.addEventListener('DOMContentLoaded', () => {
     loadRiskData();
   });
   const rkMonth = document.getElementById('rk-month');
-  if (rkMonth) rkMonth.addEventListener('change', applyRiskFilters);
+  if (rkMonth) rkMonth.addEventListener('change', loadRiskData);
 
   // Initial fetches
   syncCycleUI();
